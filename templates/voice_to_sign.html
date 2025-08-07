@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Voice to Sign Language - SILEXA</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-gradient-dark: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --card-bg-dark: rgba(30, 30, 30, 0.95);
+            --text-color: #333;
+            --text-color-dark: #ffffff;
+            --navbar-bg: rgba(255, 255, 255, 0.1);
+            --navbar-bg-dark: rgba(0, 0, 0, 0.2);
+        }
+        
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode {
+            background: var(--bg-gradient-dark);
+            color: var(--text-color-dark);
+        }
+        
+        .main-container {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 40px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode .main-container {
+            background: var(--card-bg-dark);
+            color: var(--text-color-dark);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        .navbar-custom {
+            background: var(--navbar-bg);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+        
+        body.dark-mode .navbar-custom {
+            background: var(--navbar-bg-dark);
+        }
+        
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50px;
+            padding: 8px 12px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            margin-left: 10px;
+        }
+        
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        body.dark-mode .theme-toggle {
+            background: rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+        
+        .voice-control-section {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 20px;
+            padding: 40px;
+            margin: 30px 0;
+            text-align: center;
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.3);
+        }
+        
+        .microphone-btn {
+            width: 120px;
+            height: 120px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.2);
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            font-size: 3rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 20px auto;
+            backdrop-filter: blur(10px);
+        }
+        
+        .microphone-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+        
+        .microphone-btn.recording {
+            background: #dc3545;
+            border-color: #dc3545;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+            100% { transform: scale(1); }
+        }
+        
+        .voice-status {
+            font-size: 1.2rem;
+            margin: 20px 0;
+            min-height: 30px;
+        }
+        
+        .transcript-display {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            border-radius: 15px;
+            padding: 20px;
+            margin: 20px 0;
+            min-height: 80px;
+            font-size: 1.1rem;
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+        }
+        
+        body.dark-mode .transcript-display {
+            background: rgba(0, 0, 0, 0.3);
+            color: white;
+        }
+        
+        .sign-display-area {
+            min-height: 300px;
+            background: white;
+            border-radius: 15px;
+            padding: 30px;
+            margin: 20px 0;
+            border: 2px dashed #dee2e6;
+        }
+        
+        body.dark-mode .sign-display-area {
+            background: #4a5568;
+            border-color: #718096;
+            color: var(--text-color-dark);
+        }
+        
+        .word-sign {
+            display: inline-block;
+            margin: 15px;
+            text-align: center;
+            padding: 20px;
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            border-radius: 15px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            min-width: 120px;
+            cursor: pointer;
+        }
+        
+        .word-sign:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.3);
+        }
+        
+        .word-emoji {
+            font-size: 2.5rem;
+            display: block;
+            margin-bottom: 10px;
+        }
+        
+        .word-label {
+            font-weight: bold;
+            font-size: 1.2rem;
+            margin-bottom: 8px;
+        }
+        
+        .word-description {
+            font-size: 0.85rem;
+            opacity: 0.9;
+            line-height: 1.2;
+        }
+        
+        .language-selector {
+            margin: 20px 0;
+        }
+        
+        .language-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 25px;
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .language-btn:hover,
+        .language-btn.active {
+            background: rgba(255, 255, 255, 0.4);
+            transform: translateY(-2px);
+        }
+        
+        .quick-phrases {
+            margin: 20px 0;
+        }
+        
+        .phrase-btn {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 20px;
+            padding: 8px 16px;
+            margin: 5px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 0.9rem;
+        }
+        
+        .phrase-btn:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-1px);
+        }
+        
+        .recording-indicator {
+            display: none;
+            color: #dc3545;
+            font-weight: bold;
+            animation: blink 1s infinite;
+        }
+        
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        
+        .voice-controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            margin: 20px 0;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            color: white;
+            border-radius: 10px;
+            padding: 10px 20px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .control-btn:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: translateY(-2px);
+        }
+        
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand text-white" href="/">
+                <i class="fas fa-hands"></i> SILEXA
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link text-white" href="/">Home</a>
+                <a class="nav-link text-white" href="/detect">Detection</a>
+                <a class="nav-link text-white" href="/letter-to-sign">Letter to Sign</a>
+                <a class="nav-link text-white" href="/collect">Collect Data</a>
+                <a class="nav-link text-white" href="/about">About</a>
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                    <i class="fas fa-moon" id="theme-icon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="main-container">
+            <h1 class="text-center mb-4">
+                <i class="fas fa-microphone text-primary"></i> Voice to Sign Language
+            </h1>
+            <p class="text-center lead">Speak and see your words in sign language</p>
+            
+            <!-- Voice Control Section -->
+            <div class="voice-control-section">
+                <h3><i class="fas fa-volume-up"></i> Voice Recognition</h3>
+                <p>Click the microphone and start speaking</p>
+                
+                <!-- Language Selection -->
+                <div class="language-selector">
+                    <h6>Recognition Language:</h6>
+                    <button class="language-btn active" onclick="setLanguage('en-US')" data-lang="en-US">
+                        🇺🇸 English (US)
+                    </button>
+                    <button class="language-btn" onclick="setLanguage('en-GB')" data-lang="en-GB">
+                        🇬🇧 English (UK)
+                    </button>
+                    <button class="language-btn" onclick="setLanguage('es-ES')" data-lang="es-ES">
+                        🇪🇸 Spanish
+                    </button>
+                    <button class="language-btn" onclick="setLanguage('fr-FR')" data-lang="fr-FR">
+                        🇫🇷 French
+                    </button>
+                </div>
+                
+                <!-- Microphone Button -->
+                <div class="microphone-btn" id="microphoneBtn" onclick="toggleRecording()">
+                    <i class="fas fa-microphone" id="micIcon"></i>
+                </div>
+                
+                <!-- Voice Status -->
+                <div class="voice-status" id="voiceStatus">
+                    Click the microphone to start listening
+                </div>
+                
+                <!-- Recording Indicator -->
+                <div class="recording-indicator" id="recordingIndicator">
+                    <i class="fas fa-circle"></i> RECORDING...
+                </div>
+                
+                <!-- Voice Controls -->
+                <div class="voice-controls">
+                    <button class="control-btn" onclick="clearTranscript()">
+                        <i class="fas fa-eraser"></i> Clear
+                    </button>
+                    <button class="control-btn" onclick="repeatLastPhrase()">
+                        <i class="fas fa-redo"></i> Repeat
+                    </button>
+                    <button class="control-btn" onclick="speakTranscript()">
+                        <i class="fas fa-volume-up"></i> Speak Back
+                    </button>
+                </div>
+                
+                <!-- Quick Phrases -->
+                <div class="quick-phrases">
+                    <h6>Quick Phrases:</h6>
+                    <button class="phrase-btn" onclick="processText('Hello')">Hello</button>
+                    <button class="phrase-btn" onclick="processText('Thank you')">Thank you</button>
+                    <button class="phrase-btn" onclick="processText('Good morning')">Good morning</button>
+                    <button class="phrase-btn" onclick="processText('How are you')">How are you</button>
+                    <button class="phrase-btn" onclick="processText('Nice to meet you')">Nice to meet you</button>
+                    <button class="phrase-btn" onclick="processText('I love you')">I love you</button>
+                </div>
+                
+                <!-- Transcript Display -->
+                <div class="transcript-display" id="transcriptDisplay">
+                    <i class="fas fa-comment"></i> Your speech will appear here...
+                </div>
+            </div>
+            
+            <!-- Sign Display Area -->
+            <div class="sign-display-area" id="signDisplay">
+                <div class="text-center text-muted">
+                    <i class="fas fa-hand-paper fa-3x mb-3"></i>
+                    <h4>Sign Language Display</h4>
+                    <p>Speak into the microphone to see sign language representations</p>
+                </div>
+            </div>
+            
+            <!-- Instructions -->
+            <div class="mt-4">
+                <h4><i class="fas fa-info-circle"></i> How to Use</h4>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6>🎤 Voice Recognition:</h6>
+                        <ul>
+                            <li>Click the microphone button</li>
+                            <li>Speak clearly into your device</li>
+                            <li>Watch your words appear as text</li>
+                            <li>See automatic sign language conversion</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h6>🤟 Sign Language:</h6>
+                        <ul>
+                            <li>Words are converted to fingerspelling</li>
+                            <li>Common phrases show gesture representations</li>
+                            <li>Click any sign to hear pronunciation</li>
+                            <li>Use quick phrases for common expressions</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        // Voice recognition variables
+        let recognition;
+        let isRecording = false;
+        let currentLanguage = 'en-US';
+        let lastTranscript = '';
+        
+        // Sign language mappings
+        const signLanguageMap = {
+            'A': { emoji: '✊', description: 'Closed fist with thumb on side' },
+            'B': { emoji: '🖐️', description: 'Open palm, fingers together' },
+            'C': { emoji: '🤏', description: 'Curved hand like holding a cup' },
+            'D': { emoji: '👆', description: 'Index finger up' },
+            'E': { emoji: '✊', description: 'Closed fist, fingertips touch thumb' },
+            'F': { emoji: '👌', description: 'OK sign' },
+            'G': { emoji: '👉', description: 'Index finger and thumb extended' },
+            'H': { emoji: '✌️', description: 'Index and middle finger sideways' },
+            'I': { emoji: '🤟', description: 'Pinky finger extended' },
+            'J': { emoji: '🤟', description: 'Pinky draws J motion' },
+            'K': { emoji: '✌️', description: 'Index and middle up, thumb touches middle' },
+            'L': { emoji: '👍', description: 'L shape with thumb and index' },
+            'M': { emoji: '✊', description: 'Fist with thumb under three fingers' },
+            'N': { emoji: '✊', description: 'Fist with thumb under two fingers' },
+            'O': { emoji: '👌', description: 'All fingers curved to form O' },
+            'P': { emoji: '👇', description: 'Index finger down' },
+            'Q': { emoji: '👇', description: 'Index finger and thumb down' },
+            'R': { emoji: '🤞', description: 'Index and middle finger crossed' },
+            'S': { emoji: '✊', description: 'Closed fist' },
+            'T': { emoji: '✊', description: 'Fist with thumb between fingers' },
+            'U': { emoji: '✌️', description: 'Index and middle finger up together' },
+            'V': { emoji: '✌️', description: 'Peace sign' },
+            'W': { emoji: '🤟', description: 'Three fingers up' },
+            'X': { emoji: '👆', description: 'Index finger curved' },
+            'Y': { emoji: '🤟', description: 'Thumb and pinky extended' },
+            'Z': { emoji: '👆', description: 'Index finger draws Z' }
+        };
+        
+        // Common phrases and their representations
+        const phraseMap = {
+            'hello': { emoji: '👋', description: 'Wave hand' },
+            'hi': { emoji: '👋', description: 'Wave hand' },
+            'thank you': { emoji: '🙏', description: 'Hands together, move forward' },
+            'thanks': { emoji: '🙏', description: 'Hands together, move forward' },
+            'please': { emoji: '🤲', description: 'Open palms, circular motion' },
+            'sorry': { emoji: '✊', description: 'Fist circles over heart' },
+            'yes': { emoji: '👊', description: 'Fist nods up and down' },
+            'no': { emoji: '✋', description: 'Index and middle finger close' },
+            'good morning': { emoji: '🌅', description: 'Good + Morning signs' },
+            'good night': { emoji: '🌙', description: 'Good + Night signs' },
+            'how are you': { emoji: '🤔', description: 'How + You signs' },
+            'nice to meet you': { emoji: '🤝', description: 'Nice + Meet + You signs' },
+            'i love you': { emoji: '🤟', description: 'I-L-Y handshape' },
+            'love': { emoji: '❤️', description: 'Arms crossed over heart' },
+            'help': { emoji: '🆘', description: 'One hand supports the other' },
+            'water': { emoji: '💧', description: 'W handshape at mouth' },
+            'food': { emoji: '🍽️', description: 'Fingers to mouth' },
+            'home': { emoji: '🏠', description: 'House shape with hands' }
+        };
+        
+        // Initialize speech recognition
+        function initializeSpeechRecognition() {
+            if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
+                recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                recognition.continuous = true;
+                recognition.interimResults = true;
+                recognition.lang = currentLanguage;
+                
+                recognition.onstart = function() {
+                    console.log('Voice recognition started');
+                    updateVoiceStatus('Listening... Speak now!');
+                    document.getElementById('recordingIndicator').style.display = 'block';
+                };
+                
+                recognition.onresult = function(event) {
+                    let transcript = '';
+                    for (let i = event.resultIndex; i < event.results.length; i++) {
+                        if (event.results[i].isFinal) {
+                            transcript += event.results[i][0].transcript;
+                        }
+                    }
+                    
+                    if (transcript) {
+                        lastTranscript = transcript;
+                        document.getElementById('transcriptDisplay').innerHTML = 
+                            `<i class="fas fa-comment"></i> "${transcript}"`;
+                        processText(transcript);
+                    }
+                };
+                
+                recognition.onerror = function(event) {
+                    console.error('Speech recognition error:', event.error);
+                    updateVoiceStatus(`Error: ${event.error}`);
+                    stopRecording();
+                };
+                
+                recognition.onend = function() {
+                    console.log('Voice recognition ended');
+                    stopRecording();
+                };
+                
+            } else {
+                updateVoiceStatus('Speech recognition not supported in this browser');
+                document.getElementById('microphoneBtn').style.opacity = '0.5';
+            }
+        }
+        
+        // Toggle recording
+        function toggleRecording() {
+            if (!recognition) {
+                alert('Speech recognition not available');
+                return;
+            }
+            
+            if (isRecording) {
+                stopRecording();
+            } else {
+                startRecording();
+            }
+        }
+        
+        // Start recording
+        function startRecording() {
+            isRecording = true;
+            recognition.start();
+            
+            document.getElementById('microphoneBtn').classList.add('recording');
+            document.getElementById('micIcon').className = 'fas fa-stop';
+            updateVoiceStatus('Listening... Click to stop');
+        }
+        
+        // Stop recording
+        function stopRecording() {
+            isRecording = false;
+            if (recognition) {
+                recognition.stop();
+            }
+            
+            document.getElementById('microphoneBtn').classList.remove('recording');
+            document.getElementById('micIcon').className = 'fas fa-microphone';
+            document.getElementById('recordingIndicator').style.display = 'none';
+            updateVoiceStatus('Click the microphone to start listening');
+        }
+        
+        // Update voice status
+        function updateVoiceStatus(message) {
+            document.getElementById('voiceStatus').textContent = message;
+        }
+        
+        // Set recognition language
+        function setLanguage(lang) {
+            currentLanguage = lang;
+            if (recognition) {
+                recognition.lang = lang;
+            }
+            
+            // Update active button
+            document.querySelectorAll('.language-btn').forEach(btn => {
+                btn.classList.remove('active');
+            });
+            document.querySelector(`[data-lang="${lang}"]`).classList.add('active');
+            
+            updateVoiceStatus(`Language set to ${lang}`);
+        }
+        
+        // Process text and convert to sign language
+        function processText(text) {
+            const signDisplay = document.getElementById('signDisplay');
+            const words = text.toLowerCase().split(' ');
+            
+            let displayHTML = '<h4 class="text-center mb-4">Sign Language for: "' + text + '"</h4>';
+            displayHTML += '<div class="row justify-content-center">';
+            
+            for (let word of words) {
+                word = word.replace(/[^\w\s]/gi, ''); // Remove punctuation
+                
+                if (phraseMap[word]) {
+                    // Show phrase sign
+                    const phrase = phraseMap[word];
+                    displayHTML += `
+                        <div class="col-auto mb-3">
+                            <div class="word-sign" onclick="speakWord('${word}')">
+                                <span class="word-emoji">${phrase.emoji}</span>
+                                <div class="word-label">${word.toUpperCase()}</div>
+                                <div class="word-description">${phrase.description}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    // Show fingerspelling for each letter
+                    for (let letter of word.toUpperCase()) {
+                        if (signLanguageMap[letter]) {
+                            const sign = signLanguageMap[letter];
+                            displayHTML += `
+                                <div class="col-auto mb-3">
+                                    <div class="word-sign" onclick="speakLetter('${letter}')">
+                                        <span class="word-emoji">${sign.emoji}</span>
+                                        <div class="word-label">${letter}</div>
+                                        <div class="word-description">${sign.description}</div>
+                                    </div>
+                                </div>
+                            `;
+                        }
+                    }
+                    
+                    // Add space indicator between words
+                    if (word !== words[words.length - 1]) {
+                        displayHTML += `
+                            <div class="col-auto mb-3">
+                                <div class="word-sign">
+                                    <span class="word-emoji">✋</span>
+                                    <div class="word-label">SPACE</div>
+                                    <div class="word-description">Brief pause</div>
+                                </div>
+                            </div>
+                        `;
+                    }
+                }
+            }
+            
+            displayHTML += '</div>';
+            displayHTML += `
+                <div class="text-center mt-4">
+                    <button class="btn btn-success btn-lg" onclick="speakText('${text}')">
+                        <i class="fas fa-volume-up"></i> Speak Back
+                    </button>
+                    <button class="btn btn-primary btn-lg" onclick="clearTranscript()">
+                        <i class="fas fa-eraser"></i> Clear
+                    </button>
+                </div>
+            `;
+            
+            signDisplay.innerHTML = displayHTML;
+        }
+        
+        // Speak individual word
+        function speakWord(word) {
+            speakText(word);
+        }
+        
+        // Speak individual letter
+        function speakLetter(letter) {
+            speakText(`Letter ${letter}`);
+        }
+        
+        // Speak text using speech synthesis
+        function speakText(text) {
+            if ('speechSynthesis' in window) {
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.rate = 0.8;
+                utterance.pitch = 1;
+                speechSynthesis.speak(utterance);
+            }
+        }
+        
+        // Clear transcript
+        function clearTranscript() {
+            document.getElementById('transcriptDisplay').innerHTML = 
+                '<i class="fas fa-comment"></i> Your speech will appear here...';
+            document.getElementById('signDisplay').innerHTML = `
+                <div class="text-center text-muted">
+                    <i class="fas fa-hand-paper fa-3x mb-3"></i>
+                    <h4>Sign Language Display</h4>
+                    <p>Speak into the microphone to see sign language representations</p>
+                </div>
+            `;
+            lastTranscript = '';
+        }
+        
+        // Repeat last phrase
+        function repeatLastPhrase() {
+            if (lastTranscript) {
+                processText(lastTranscript);
+                speakText(lastTranscript);
+            } else {
+                updateVoiceStatus('No previous phrase to repeat');
+            }
+        }
+        
+        // Speak transcript
+        function speakTranscript() {
+            if (lastTranscript) {
+                speakText(lastTranscript);
+            }
+        }
+        
+        // Theme switching functionality
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+            
+            body.classList.toggle('dark-mode');
+            
+            if (body.classList.contains('dark-mode')) {
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            // Load saved theme
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+            
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                themeIcon.className = 'fas fa-moon';
+            }
+            
+            // Initialize speech recognition
+            initializeSpeechRecognition();
+        });
+    </script>
+</body>
+</html>

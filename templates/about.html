@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About SILEXA - Sign Language Detection</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --bg-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --bg-gradient-dark: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            --card-bg: rgba(255, 255, 255, 0.95);
+            --card-bg-dark: rgba(30, 30, 30, 0.95);
+            --text-color: #333;
+            --text-color-dark: #ffffff;
+            --navbar-bg: rgba(255, 255, 255, 0.1);
+            --navbar-bg-dark: rgba(0, 0, 0, 0.2);
+        }
+
+        body {
+            background: var(--bg-gradient);
+            min-height: 100vh;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode {
+            background: var(--bg-gradient-dark);
+            color: var(--text-color-dark);
+        }
+        
+        .about-container {
+            background: var(--card-bg);
+            border-radius: 15px;
+            padding: 40px;
+            margin: 20px 0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .about-container {
+            background: var(--card-bg-dark);
+            color: var(--text-color-dark);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+        
+        .navbar-custom {
+            background: var(--navbar-bg);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .navbar-custom {
+            background: var(--navbar-bg-dark);
+        }
+
+        .theme-toggle {
+            background: rgba(255, 255, 255, 0.2);
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50px;
+            padding: 8px 12px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            backdrop-filter: blur(10px);
+            margin-left: 10px;
+        }
+
+        .theme-toggle:hover {
+            background: rgba(255, 255, 255, 0.3);
+            transform: scale(1.05);
+        }
+
+        body.dark-mode .theme-toggle {
+            background: rgba(0, 0, 0, 0.3);
+            border-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Fix text visibility in dark mode */
+        body.dark-mode .feature-box h5 {
+            color: #90cdf4;
+        }
+
+        body.dark-mode .feature-box p,
+        body.dark-mode .feature-box li {
+            color: #e2e8f0;
+        }
+
+        body.dark-mode h5,
+        body.dark-mode h4,
+        body.dark-mode h3 {
+            color: var(--text-color-dark);
+        }
+
+        body.dark-mode .text-primary {
+            color: #90cdf4 !important;
+        }
+
+        body.dark-mode .text-warning {
+            color: #fbb040 !important;
+        }
+
+        body.dark-mode .text-success {
+            color: #68d391 !important;
+        }
+
+        /* Ensure all list items are visible in dark mode */
+        body.dark-mode ul li,
+        body.dark-mode ol li {
+            color: #e2e8f0;
+        }
+
+        /* Fix any remaining text visibility issues */
+        body.dark-mode .lead {
+            color: #cbd5e0;
+        }
+
+        body.dark-mode strong {
+            color: #f7fafc;
+        }
+
+        /* Fix button text in dark mode */
+        body.dark-mode .btn-primary,
+        body.dark-mode .btn-success {
+            color: white;
+        }
+        
+        .section-title {
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+            padding-bottom: 10px;
+            margin-bottom: 30px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .section-title {
+            color: #90cdf4;
+            border-bottom-color: #90cdf4;
+        }
+        
+        .feature-box {
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 5px;
+            color: var(--text-color);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .feature-box {
+            background: #2d3748;
+            border-left-color: #90cdf4;
+            color: var(--text-color-dark);
+        }
+        
+        .step-number {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            margin-right: 15px;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .step-number {
+            background: linear-gradient(45deg, #90cdf4, #63b3ed);
+            color: #1a202c;
+        }
+        
+        .tech-badge {
+            background: linear-gradient(45deg, #667eea, #764ba2);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 20px;
+            margin: 5px;
+            display: inline-block;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .tech-badge {
+            background: linear-gradient(45deg, #90cdf4, #63b3ed);
+            color: #1a202c;
+        }
+    </style>
+</head>
+<body>
+    <!-- Navigation -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand text-white" href="/">
+                <i class="fas fa-hands"></i> SILEXA
+            </a>
+            <div class="navbar-nav ms-auto">
+                <a class="nav-link text-white" href="/">Home</a>
+                <a class="nav-link text-white" href="/detect">Detection</a>
+                <a class="nav-link text-white" href="/collect">Collect Data</a>
+                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                    <i class="fas fa-moon" id="theme-icon"></i>
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container mt-4">
+        <div class="about-container">
+            <h1 class="text-center mb-5">
+                <i class="fas fa-info-circle text-primary"></i> About SILEXA
+            </h1>
+
+            <!-- What is SILEXA -->
+            <section class="mb-5">
+                <h2 class="section-title">
+                    <i class="fas fa-question-circle"></i> What is SILEXA?
+                </h2>
+                <p class="lead">
+                    SILEXA is an advanced Sign Language Detection System that uses artificial intelligence 
+                    and computer vision to recognize hand gestures in real-time. Built by Team 404, 
+                    this web-based application makes sign language recognition accessible to everyone.
+                </p>
+                
+                <div class="feature-box">
+                    <h5><i class="fas fa-eye text-primary"></i> Real-time Recognition</h5>
+                    <p>Instantly detects and identifies sign language gestures using your webcam with high accuracy.</p>
+                </div>
+                
+                <div class="feature-box">
+                    <h5><i class="fas fa-brain text-primary"></i> AI-Powered</h5>
+                    <p>Uses machine learning algorithms trained on comprehensive gesture datasets for reliable recognition.</p>
+                </div>
+                
+                <div class="feature-box">
+                    <h5><i class="fas fa-globe text-primary"></i> Web-Based</h5>
+                    <p>No installation required - works directly in your browser on any device.</p>
+                </div>
+            </section>
+
+            <!-- User Manual -->
+            <section class="mb-5">
+                <h2 class="section-title">
+                    <i class="fas fa-book"></i> User Manual
+                </h2>
+                
+                <h4 class="text-primary mb-3">Getting Started</h4>
+                
+                <div class="mb-4">
+                    <h5><span class="step-number">1</span>Real-time Detection</h5>
+                    <ul>
+                        <li>Go to the <strong>Detection</strong> page</li>
+                        <li>Click <strong>"Start Detection"</strong></li>
+                        <li>Allow camera access when prompted</li>
+                        <li>Show your hand to the camera</li>
+                        <li>The system will recognize and speak the gesture</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><span class="step-number">2</span>Adding New Gestures</h5>
+                    <ul>
+                        <li>Go to the <strong>Collect Data</strong> page</li>
+                        <li>Enter a name for your new gesture</li>
+                        <li>Click <strong>"Start Camera"</strong></li>
+                        <li>Show the gesture and click <strong>"Capture Gesture"</strong></li>
+                        <li>Capture 10-20 samples for best results</li>
+                        <li>Click <strong>"Retrain Model"</strong> when done</li>
+                    </ul>
+                </div>
+                
+                <div class="mb-4">
+                    <h5><span class="step-number">3</span>Settings & Features</h5>
+                    <ul>
+                        <li><strong>Audio Feedback:</strong> Toggle voice announcements on/off</li>
+                        <li><strong>Hand Landmarks:</strong> Show/hide hand skeleton visualization</li>
+                        <li><strong>Gesture History:</strong> View recently detected gestures</li>
+                        <li><strong>Test Speech:</strong> Check if audio is working</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Supported Gestures -->
+            <section class="mb-5">
+                <h2 class="section-title">
+                    <i class="fas fa-hand-paper"></i> Supported Gestures
+                </h2>
+                <p>Currently trained to recognize the following gestures:</p>
+                <div class="row">
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success"></i> Letters: A, B, C, D, E, F, G, H, I</li>
+                            <li><i class="fas fa-check text-success"></i> Greetings: Hi, Hello</li>
+                            <li><i class="fas fa-check text-success"></i> Responses: No</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <ul class="list-unstyled">
+                            <li><i class="fas fa-check text-success"></i> Emotions: Surprised, Thinking</li>
+                            <li><i class="fas fa-check text-success"></i> Actions: Thumbs Up</li>
+                            <li><i class="fas fa-plus text-primary"></i> Add your own gestures!</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Technology -->
+            <section class="mb-5">
+                <h2 class="section-title">
+                    <i class="fas fa-cogs"></i> Technology Stack
+                </h2>
+                <p>SILEXA is built using cutting-edge technologies:</p>
+                
+                <h5>Backend Technologies:</h5>
+                <div class="mb-3">
+                    <span class="tech-badge">Python</span>
+                    <span class="tech-badge">Flask</span>
+                    <span class="tech-badge">scikit-learn</span>
+                    <span class="tech-badge">MediaPipe</span>
+                    <span class="tech-badge">OpenCV</span>
+                    <span class="tech-badge">pandas</span>
+                </div>
+                
+                <h5>Frontend Technologies:</h5>
+                <div class="mb-3">
+                    <span class="tech-badge">HTML5</span>
+                    <span class="tech-badge">CSS3</span>
+                    <span class="tech-badge">JavaScript</span>
+                    <span class="tech-badge">Bootstrap 5</span>
+                    <span class="tech-badge">WebRTC</span>
+                </div>
+                
+                <h5>AI/ML Components:</h5>
+                <div class="mb-3">
+                    <span class="tech-badge">Random Forest Classifier</span>
+                    <span class="tech-badge">Hand Landmark Detection</span>
+                    <span class="tech-badge">Real-time Processing</span>
+                </div>
+            </section>
+
+            <!-- Browser Requirements -->
+            <section class="mb-5">
+                <h2 class="section-title">
+                    <i class="fas fa-desktop"></i> System Requirements
+                </h2>
+                <div class="row">
+                    <div class="col-md-6">
+                        <h5>Supported Browsers:</h5>
+                        <ul>
+                            <li>Google Chrome (recommended)</li>
+                            <li>Mozilla Firefox</li>
+                            <li>Microsoft Edge</li>
+                            <li>Safari (macOS)</li>
+                        </ul>
+                    </div>
+                    <div class="col-md-6">
+                        <h5>Requirements:</h5>
+                        <ul>
+                            <li>Webcam access</li>
+                            <li>JavaScript enabled</li>
+                            <li>Internet connection</li>
+                            <li>Modern browser (2020+)</li>
+                        </ul>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Troubleshooting -->
+            <section class="mb-5">
+                <h2 class="section-title">
+                    <i class="fas fa-wrench"></i> Troubleshooting
+                </h2>
+                
+                <div class="feature-box">
+                    <h5><i class="fas fa-video-slash text-warning"></i> Camera Not Working</h5>
+                    <ul>
+                        <li>Ensure camera permissions are granted</li>
+                        <li>Check if another application is using the camera</li>
+                        <li>Try refreshing the page</li>
+                        <li>Use HTTPS if available</li>
+                    </ul>
+                </div>
+                
+                <div class="feature-box">
+                    <h5><i class="fas fa-volume-mute text-warning"></i> No Audio</h5>
+                    <ul>
+                        <li>Check if audio is enabled in settings</li>
+                        <li>Ensure browser audio is not muted</li>
+                        <li>Try the "Test Speech" button</li>
+                        <li>Check system volume settings</li>
+                    </ul>
+                </div>
+                
+                <div class="feature-box">
+                    <h5><i class="fas fa-exclamation-triangle text-warning"></i> Poor Recognition</h5>
+                    <ul>
+                        <li>Ensure good lighting conditions</li>
+                        <li>Keep hand clearly visible to camera</li>
+                        <li>Add more training samples for better accuracy</li>
+                        <li>Retrain the model after adding new data</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Contact -->
+            <section class="mb-5">
+                <h2 class="section-title">
+                    <i class="fas fa-users"></i> About Team 404
+                </h2>
+                <p class="lead">
+                    SILEXA is developed by Team 404, a group of passionate developers dedicated to 
+                    making technology accessible and inclusive. Our mission is to bridge communication 
+                    gaps through innovative AI solutions.
+                </p>
+                
+                <div class="text-center mt-4">
+                    <a href="/" class="btn btn-primary btn-lg me-3">
+                        <i class="fas fa-home"></i> Back to Home
+                    </a>
+                    <a href="/detect" class="btn btn-success btn-lg">
+                        <i class="fas fa-play"></i> Try Detection
+                    </a>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script>
+        // Theme switching functionality
+        function toggleTheme() {
+            const body = document.body;
+            const themeIcon = document.getElementById('theme-icon');
+
+            body.classList.toggle('dark-mode');
+
+            // Update icon
+            if (body.classList.contains('dark-mode')) {
+                themeIcon.className = 'fas fa-sun';
+                localStorage.setItem('theme', 'dark');
+            } else {
+                themeIcon.className = 'fas fa-moon';
+                localStorage.setItem('theme', 'light');
+            }
+        }
+
+        // Load saved theme on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const savedTheme = localStorage.getItem('theme');
+            const themeIcon = document.getElementById('theme-icon');
+
+            if (savedTheme === 'dark') {
+                document.body.classList.add('dark-mode');
+                themeIcon.className = 'fas fa-sun';
+            } else {
+                themeIcon.className = 'fas fa-moon';
+            }
+        });
+    </script>
+</body>
+</html>
