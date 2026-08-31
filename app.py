@@ -56,29 +56,50 @@ def real_time_detection():
     """Real-time detection page"""
     return render_template('detect.html', labels=labels)
 
+@app.route('/about')
+def about():
+    """About page with user manual"""
+    return render_template('about.html')
+
+@app.route('/letter-to-sign')
+def letter_to_sign():
+    """Letter to sign language page"""
+    return render_template('letter_to_sign.html')
+
+@app.route('/voice-to-sign')
+def voice_to_sign():
+    """Voice to sign language page"""
+    return render_template('voice_to_sign.html')
+
 @app.route('/api/predict', methods=['POST'])
 def predict_gesture():
-    """API endpoint for gesture prediction - EXACTLY like detect_sign.py"""
+    """API endpoint for gesture prediction"""
     try:
         data = request.get_json()
+        if not data:
+            return jsonify({'success': False, 'error': 'No JSON payload provided'})
+            
         landmarks = data.get('landmarks', [])
-
-        print(f"🔍 API Debug - Received {len(landmarks)} landmarks")
 
         if len(landmarks) == 42:
             if model is not None:
-                # EXACT same process as detect_sign.py line 74:
-                # prediction = model.predict([landmarks])[0]
                 prediction_array = model.predict([landmarks])
                 prediction = prediction_array[0]
-
-                print(f"🧠 Model prediction: '{prediction}' (type: {type(prediction)})")
-                print(f"📊 Available labels: {labels}")
+                
+                # Calculate confidence score if available
+                confidence_str = "high"
+                if hasattr(model, 'predict_proba'):
+                    try:
+                        probas = model.predict_proba([landmarks])[0]
+                        confidence_val = float(np.max(probas))
+                        confidence_str = f"{confidence_val * 100:.1f}%"
+                    except Exception:
+                        confidence_str = "high"
 
                 return jsonify({
                     'success': True,
-                    'prediction': str(prediction),  # Ensure string
-                    'confidence': 'high',
+                    'prediction': str(prediction),
+                    'confidence': confidence_str,
                     'debug_info': {
                         'landmarks_count': len(landmarks),
                         'model_type': str(type(model)),
@@ -86,20 +107,17 @@ def predict_gesture():
                     }
                 })
             else:
-                print("❌ Model is None - not loaded properly")
                 return jsonify({
                     'success': False,
-                    'error': 'Model not loaded - check model.pkl file'
+                    'error': 'Model not loaded - please ensure model.pkl exists'
                 })
         else:
-            print(f"❌ Wrong landmark count: {len(landmarks)}, expected 42")
             return jsonify({
                 'success': False,
                 'error': f'Invalid landmarks count: {len(landmarks)}, expected 42'
             })
 
     except Exception as e:
-        print(f"❌ Prediction error: {e}")
         import traceback
         traceback.print_exc()
         return jsonify({

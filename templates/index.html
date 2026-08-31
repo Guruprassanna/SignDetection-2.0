@@ -116,18 +116,24 @@
             opacity: 0.8;
         }
 
+        .navbar-custom {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        body.dark-mode .navbar-custom {
+            background: rgba(0, 0, 0, 0.2);
+        }
+
         .theme-toggle {
-            position: fixed;
-            top: 20px;
-            right: 20px;
             background: rgba(255, 255, 255, 0.2);
             border: 2px solid rgba(255, 255, 255, 0.3);
             border-radius: 50px;
-            padding: 10px 15px;
+            padding: 8px 12px;
             color: white;
             cursor: pointer;
             transition: all 0.3s ease;
-            z-index: 1000;
             backdrop-filter: blur(10px);
         }
 
@@ -143,14 +149,34 @@
     </style>
 </head>
 <body>
-    <!-- Theme Toggle Button -->
-    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
-        <i class="fas fa-moon" id="theme-icon"></i>
-    </button>
+    <!-- Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand text-white fw-bold" href="/">
+                <i class="fas fa-hands text-warning me-2"></i>SILEXA
+            </a>
+            <button class="navbar-toggler text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto align-items-center">
+                    <a class="nav-link text-white fw-semibold active" href="/">Home</a>
+                    <a class="nav-link text-white" href="/detect">Detection</a>
+                    <a class="nav-link text-white" href="/voice-to-sign">Voice to Sign</a>
+                    <a class="nav-link text-white" href="/letter-to-sign">Letter to Sign</a>
+                    <a class="nav-link text-white" href="/collect">Collect Data</a>
+                    <a class="nav-link text-white" href="/about">About</a>
+                    <button class="theme-toggle ms-2" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                        <i class="fas fa-moon" id="theme-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
 
     <div class="container-fluid">
         <!-- Hero Section -->
-        <div class="hero-section">
+        <div class="hero-section pt-5">
             <div class="container">
                 <h1 class="hero-title">
                     <i class="fas fa-hands"></i> SILEXA
@@ -175,6 +201,9 @@
                     </a>
                     <a href="/collect" class="btn-custom">
                         <i class="fas fa-database"></i> Collect Data
+                    </a>
+                    <a href="/about" class="btn-custom">
+                        <i class="fas fa-info-circle"></i> About / User Guide
                     </a>
                 </div>
             </div>

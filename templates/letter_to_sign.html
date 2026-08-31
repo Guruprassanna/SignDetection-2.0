@@ -232,17 +232,24 @@
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom">
         <div class="container">
-            <a class="navbar-brand text-white" href="/">
-                <i class="fas fa-hands"></i> SILEXA
+            <a class="navbar-brand text-white fw-bold" href="/">
+                <i class="fas fa-hands text-warning me-2"></i>SILEXA
             </a>
-            <div class="navbar-nav ms-auto">
-                <a class="nav-link text-white" href="/">Home</a>
-                <a class="nav-link text-white" href="/detect">Detection</a>
-                <a class="nav-link text-white" href="/collect">Collect Data</a>
-                <a class="nav-link text-white" href="/about">About</a>
-                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
-                    <i class="fas fa-moon" id="theme-icon"></i>
-                </button>
+            <button class="navbar-toggler text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto align-items-center">
+                    <a class="nav-link text-white" href="/">Home</a>
+                    <a class="nav-link text-white" href="/detect">Detection</a>
+                    <a class="nav-link text-white" href="/voice-to-sign">Voice to Sign</a>
+                    <a class="nav-link text-white fw-semibold active" href="/letter-to-sign">Letter to Sign</a>
+                    <a class="nav-link text-white" href="/collect">Collect Data</a>
+                    <a class="nav-link text-white" href="/about">About</a>
+                    <button class="theme-toggle ms-2" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                        <i class="fas fa-moon" id="theme-icon"></i>
+                    </button>
+                </div>
             </div>
         </div>
     </nav>

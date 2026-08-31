@@ -235,17 +235,24 @@
     <!-- Navigation -->
     <nav class="navbar navbar-expand-lg navbar-custom">
         <div class="container">
-            <a class="navbar-brand text-white" href="/">
-                <i class="fas fa-hands"></i> SILEXA
+            <a class="navbar-brand text-white fw-bold" href="/">
+                <i class="fas fa-hands text-warning me-2"></i>SILEXA
             </a>
-            <div class="navbar-nav ms-auto">
-                <a class="nav-link text-white" href="/">Home</a>
-                <a class="nav-link text-white" href="/voice-to-sign">Voice to Sign</a>
-                <a class="nav-link text-white" href="/letter-to-sign">Letter to Sign</a>
-                <a class="nav-link text-white" href="/collect">Collect Data</a>
-                <button class="theme-toggle" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
-                    <i class="fas fa-moon" id="theme-icon"></i>
-                </button>
+            <button class="navbar-toggler text-white" type="button" data-bs-toggle="collapse" data-bs-target="#navbarNav">
+                <i class="fas fa-bars"></i>
+            </button>
+            <div class="collapse navbar-collapse" id="navbarNav">
+                <div class="navbar-nav ms-auto align-items-center">
+                    <a class="nav-link text-white" href="/">Home</a>
+                    <a class="nav-link text-white fw-semibold active" href="/detect">Detection</a>
+                    <a class="nav-link text-white" href="/voice-to-sign">Voice to Sign</a>
+                    <a class="nav-link text-white" href="/letter-to-sign">Letter to Sign</a>
+                    <a class="nav-link text-white" href="/collect">Collect Data</a>
+                    <a class="nav-link text-white" href="/about">About</a>
+                    <button class="theme-toggle ms-2" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
+                        <i class="fas fa-moon" id="theme-icon"></i>
+                    </button>
+                </div>
             </div>
         </div>
     </nav>
@@ -481,46 +488,12 @@
             } catch (error) {
                 updatePrediction('No hand detected', '--');
             }
-        }
-        
-        // Update prediction display
+        }        // Update prediction display
         function updatePrediction(prediction, confidence) {
             currentPrediction.textContent = prediction;
             confidenceText.textContent = `Confidence: ${confidence}`;
         }
 
-        // Add gesture to history
-        function addToHistory(gesture) {
-            const historyContainer = document.getElementById('gestureHistory');
-            if (!historyContainer) return;
-
-            const historyItem = document.createElement('div');
-            historyItem.className = 'gesture-item';
-            historyItem.innerHTML = `
-                <span>${gesture}</span>
-                <small>${new Date().toLocaleTimeString()}</small>
-            `;
-
-            // Add to top of history
-            if (historyContainer.firstChild) {
-                historyContainer.insertBefore(historyItem, historyContainer.firstChild);
-            } else {
-                historyContainer.appendChild(historyItem);
-            }
-
-            // Keep only last 10 items
-            const items = historyContainer.querySelectorAll('.gesture-item');
-            if (items.length > 10) {
-                items[items.length - 1].remove();
-            }
-
-            // Remove "No detections yet" message if it exists
-            const noDetectionsMsg = historyContainer.querySelector('.text-muted');
-            if (noDetectionsMsg) {
-                noDetectionsMsg.remove();
-            }
-        }
-        
         // Add gesture to history
         function addToHistory(gesture) {
             const timestamp = new Date().toLocaleTimeString();
@@ -537,6 +510,7 @@
         
         // Update history display
         function updateHistoryDisplay() {
+            if (!gestureHistoryDiv) return;
             if (gestureHistory.length === 0) {
                 gestureHistoryDiv.innerHTML = '<p class="text-muted">No detections yet...</p>';
                 return;
@@ -554,12 +528,9 @@
         
         // Text-to-speech
         function speakText(text) {
-            console.log('Attempting to speak:', text); // Debug log
-
+            console.log('Attempting to speak:', text);
             if ('speechSynthesis' in window) {
-                // Cancel any ongoing speech
                 speechSynthesis.cancel();
-
                 const utterance = new SpeechSynthesisUtterance(text);
                 utterance.rate = 0.8;
                 utterance.pitch = 1;
@@ -572,64 +543,63 @@
                 speechSynthesis.speak(utterance);
             } else {
                 console.warn('Speech synthesis not supported');
-                // Fallback: show visual notification
                 showNotification('🔊 ' + text);
             }
         }
 
-        // Show visual notification as fallback
-        function showNotification(message) {
+        // Show notification banner
+        function showNotification(message, type = 'info') {
+            console.log(`[${type.toUpperCase()}] ${message}`);
+
             const notification = document.createElement('div');
+            notification.className = `alert alert-${type === 'error' ? 'danger' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'info'} alert-dismissible fade show`;
             notification.style.cssText = `
                 position: fixed;
                 top: 20px;
                 right: 20px;
-                background: linear-gradient(45deg, #667eea, #764ba2);
-                color: white;
-                padding: 15px 20px;
-                border-radius: 10px;
-                z-index: 1000;
-                font-weight: bold;
+                z-index: 9999;
+                max-width: 350px;
                 box-shadow: 0 5px 15px rgba(0,0,0,0.3);
             `;
-            notification.textContent = message;
+            notification.innerHTML = `
+                ${message}
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            `;
+
             document.body.appendChild(notification);
 
             setTimeout(() => {
-                notification.remove();
-            }, 3000);
+                if (notification.parentElement) {
+                    notification.remove();
+                }
+            }, 4000);
         }
 
-        // Draw hand landmarks on canvas (like detect_sign.py)
+        // Draw hand landmarks on canvas
         function drawHandLandmarks(results) {
             const canvas = canvasElement;
             const ctx = canvas.getContext('2d');
 
-            // Set canvas size to match video
-            canvas.width = videoElement.videoWidth;
-            canvas.height = videoElement.videoHeight;
+            canvas.width = videoElement.videoWidth || 640;
+            canvas.height = videoElement.videoHeight || 480;
 
-            // Clear canvas
             ctx.clearRect(0, 0, canvas.width, canvas.height);
 
             if (results.multiHandLandmarks && results.multiHandLandmarks.length > 0) {
                 const landmarks = results.multiHandLandmarks[0];
 
-                // Draw connections (hand skeleton)
                 ctx.strokeStyle = '#00FF00';
                 ctx.lineWidth = 2;
 
-                // Hand connections (simplified version of MediaPipe connections)
                 const connections = [
-                    [0, 1], [1, 2], [2, 3], [3, 4],  // Thumb
-                    [0, 5], [5, 6], [6, 7], [7, 8],  // Index finger
-                    [0, 9], [9, 10], [10, 11], [11, 12],  // Middle finger
-                    [0, 13], [13, 14], [14, 15], [15, 16],  // Ring finger
-                    [0, 17], [17, 18], [18, 19], [19, 20],  // Pinky
-                    [5, 9], [9, 13], [13, 17]  // Palm connections
+                    [0, 1], [1, 2], [2, 3], [3, 4],
+                    [0, 5], [5, 6], [6, 7], [7, 8],
+                    [0, 9], [9, 10], [10, 11], [11, 12],
+                    [0, 13], [13, 14], [14, 15], [15, 16],
+                    [0, 17], [17, 18], [18, 19], [19, 20],
+                    [5, 9], [9, 13], [13, 17]
                 ];
 
-                // Draw connections
                 connections.forEach(([start, end]) => {
                     const startPoint = landmarks[start];
                     const endPoint = landmarks[end];
@@ -640,7 +610,6 @@
                     ctx.stroke();
                 });
 
-                // Draw landmarks (points)
                 ctx.fillStyle = '#FF0000';
                 landmarks.forEach((landmark, index) => {
                     ctx.beginPath();
@@ -650,16 +619,6 @@
                         5, 0, 2 * Math.PI
                     );
                     ctx.fill();
-
-                    // Draw landmark numbers
-                    ctx.fillStyle = '#FFFFFF';
-                    ctx.font = '12px Arial';
-                    ctx.fillText(
-                        index.toString(),
-                        landmark.x * canvas.width + 8,
-                        landmark.y * canvas.height - 8
-                    );
-                    ctx.fillStyle = '#FF0000';
                 });
             }
         }
@@ -667,17 +626,11 @@
         // Start detection
         async function startDetection() {
             try {
-                console.log('🔍 Starting detection...');
-
                 if (!hands) {
-                    console.error('❌ MediaPipe Hands not initialized');
-                    showNotification('❌ Hand detection not ready. Please refresh the page.');
+                    showNotification('❌ Hand detection not ready. Please refresh the page.', 'error');
                     return;
                 }
 
-                console.log('🔍 Initializing camera...');
-
-                // Initialize camera
                 camera = new Camera(videoElement, {
                     onFrame: async () => {
                         if (hands && isDetecting) {
@@ -689,16 +642,13 @@
                 });
 
                 await camera.start();
-                console.log('✅ Camera started successfully');
 
-                // Set up canvas to match video size
                 setTimeout(() => {
                     const canvas = canvasElement;
                     canvas.width = videoElement.videoWidth || 640;
                     canvas.height = videoElement.videoHeight || 480;
                     canvas.style.width = videoElement.offsetWidth + 'px';
                     canvas.style.height = videoElement.offsetHeight + 'px';
-                    console.log('✅ Canvas configured:', canvas.width, 'x', canvas.height);
                 }, 1000);
 
                 isDetecting = true;
@@ -708,11 +658,8 @@
                 statusIndicator.className = 'status-indicator status-active';
                 statusText.textContent = 'Detection active - Show your hand';
 
-                console.log('✅ Detection started successfully');
-
             } catch (error) {
-                console.error('❌ Error starting detection:', error);
-                showNotification('❌ Camera error: ' + error.message);
+                showNotification('❌ Camera error: ' + error.message, 'error');
             }
         }
         
@@ -725,7 +672,6 @@
                 camera = null;
             }
 
-            // Clear canvas
             const canvas = canvasElement;
             const ctx = canvas.getContext('2d');
             ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -746,6 +692,7 @@
         document.getElementById('toggleAudio').addEventListener('click', () => {
             audioEnabled = !audioEnabled;
             document.getElementById('audioEnabled').checked = audioEnabled;
+            showNotification(audioEnabled ? '🔊 Audio Enabled' : '🔇 Audio Muted');
         });
 
         document.getElementById('testSpeech').addEventListener('click', () => {
@@ -753,131 +700,6 @@
             updatePrediction('Speech Test', 'testing');
             addToHistory('Speech Test');
         });
-
-        // Letter to Sign Language functionality
-        function showSignLanguage() {
-            const input = document.getElementById('letterInput').value.toUpperCase();
-            const signDisplay = document.getElementById('signDisplay');
-
-            if (!input.trim()) {
-                signDisplay.innerHTML = '<p class="text-muted text-center">Please enter some letters</p>';
-                return;
-            }
-
-            // Sign language representations (using emojis and descriptions)
-            const signLanguageMap = {
-                'A': { emoji: '✊', description: 'Closed fist with thumb on side' },
-                'B': { emoji: '🖐️', description: 'Open palm, fingers together, thumb across palm' },
-                'C': { emoji: '🤏', description: 'Curved hand like holding a cup' },
-                'D': { emoji: '👆', description: 'Index finger up, other fingers touch thumb' },
-                'E': { emoji: '✊', description: 'Closed fist, fingertips touch thumb' },
-                'F': { emoji: '👌', description: 'OK sign - thumb and index finger touch' },
-                'G': { emoji: '👉', description: 'Index finger and thumb extended sideways' },
-                'H': { emoji: '✌️', description: 'Index and middle finger extended sideways' },
-                'I': { emoji: '🤟', description: 'Pinky finger extended up' },
-                'J': { emoji: '🤟', description: 'Pinky finger draws a J in the air' },
-                'K': { emoji: '✌️', description: 'Index and middle finger up, thumb touches middle finger' },
-                'L': { emoji: '👍', description: 'Thumb and index finger form L shape' },
-                'M': { emoji: '✊', description: 'Closed fist with thumb under first three fingers' },
-                'N': { emoji: '✊', description: 'Closed fist with thumb under first two fingers' },
-                'O': { emoji: '👌', description: 'All fingers curved to form O shape' },
-                'P': { emoji: '👇', description: 'Index finger down, middle finger forward' },
-                'Q': { emoji: '👇', description: 'Index finger and thumb down' },
-                'R': { emoji: '🤞', description: 'Index and middle finger crossed' },
-                'S': { emoji: '✊', description: 'Closed fist with thumb over fingers' },
-                'T': { emoji: '✊', description: 'Closed fist with thumb between index and middle' },
-                'U': { emoji: '✌️', description: 'Index and middle finger up together' },
-                'V': { emoji: '✌️', description: 'Index and middle finger apart (peace sign)' },
-                'W': { emoji: '🤟', description: 'Index, middle, and ring finger up' },
-                'X': { emoji: '👆', description: 'Index finger curved like a hook' },
-                'Y': { emoji: '🤟', description: 'Thumb and pinky extended (hang loose)' },
-                'Z': { emoji: '👆', description: 'Index finger draws Z in the air' }
-            };
-
-            let displayHTML = '<div class="row">';
-
-            for (let i = 0; i < input.length; i++) {
-                const letter = input[i];
-                if (letter.match(/[A-Z]/)) {
-                    const sign = signLanguageMap[letter];
-                    if (sign) {
-                        displayHTML += `
-                            <div class="col-md-4 col-sm-6 mb-3">
-                                <div class="sign-letter" onclick="speakLetter('${letter}')">
-                                    <span class="sign-emoji">${sign.emoji}</span>
-                                    <div class="sign-label">${letter}</div>
-                                    <div class="sign-description">${sign.description}</div>
-                                </div>
-                            </div>
-                        `;
-                    }
-                } else if (letter === ' ') {
-                    displayHTML += `
-                        <div class="col-md-4 col-sm-6 mb-3">
-                            <div class="sign-letter">
-                                <span class="sign-emoji">✋</span>
-                                <div class="sign-label">SPACE</div>
-                                <div class="sign-description">Brief pause</div>
-                            </div>
-                        </div>
-                    `;
-                }
-            }
-
-            displayHTML += '</div>';
-
-            if (displayHTML === '<div class="row"></div>') {
-                signDisplay.innerHTML = '<p class="text-muted text-center">No valid letters found. Please enter A-Z letters.</p>';
-            } else {
-                signDisplay.innerHTML = displayHTML;
-
-                // Speak the letters
-                if (audioEnabled) {
-                    setTimeout(() => {
-                        speakText(`Sign language for: ${input.split('').join(', ')}`);
-                    }, 500);
-                }
-            }
-        }
-
-        // Show notification to user
-        function showNotification(message, type = 'info') {
-            console.log(`[${type.toUpperCase()}] ${message}`);
-
-            // Create notification element
-            const notification = document.createElement('div');
-            notification.className = `alert alert-${type === 'error' ? 'danger' : type === 'success' ? 'success' : type === 'warning' ? 'warning' : 'info'} alert-dismissible fade show`;
-            notification.style.position = 'fixed';
-            notification.style.top = '20px';
-            notification.style.right = '20px';
-            notification.style.zIndex = '9999';
-            notification.style.maxWidth = '300px';
-            notification.innerHTML = `
-                ${message}
-                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
-            `;
-
-            document.body.appendChild(notification);
-
-            // Auto-remove after 5 seconds
-            setTimeout(() => {
-                if (notification.parentElement) {
-                    notification.remove();
-                }
-            }, 5000);
-        }
-
-        // Text-to-speech function
-        function speakText(text) {
-            if ('speechSynthesis' in window) {
-                const utterance = new SpeechSynthesisUtterance(text);
-                utterance.rate = 0.8;
-                utterance.pitch = 1;
-                speechSynthesis.speak(utterance);
-            } else {
-                console.log('Speech synthesis not supported');
-            }
-        }
 
         // Show sign language for typed letters
         function showSignLanguage() {
@@ -889,7 +711,6 @@
                 return;
             }
 
-            // Sign language representations (using emojis and descriptions)
             const signLanguageMap = {
                 'A': { emoji: '✊', description: 'Closed fist with thumb on side' },
                 'B': { emoji: '🖐️', description: 'Open palm, fingers together, thumb across palm' },
@@ -956,7 +777,6 @@
             } else {
                 signDisplay.innerHTML = displayHTML;
 
-                // Speak the letters
                 if (audioEnabled) {
                     setTimeout(() => {
                         speakText(`Sign language for: ${input.split('').join(', ')}`);
@@ -972,48 +792,13 @@
             }
         }
 
-        // Auto-convert as user types
-        document.getElementById('letterInput').addEventListener('input', function() {
-            const value = this.value.toUpperCase();
-            this.value = value;
-
-            // Auto-show signs if user pauses typing
-            clearTimeout(this.timeout);
-            this.timeout = setTimeout(() => {
-                if (value.trim()) {
-                    showSignLanguage();
-                }
-            }, 1000);
-        });
-
-        // Show signs on Enter key
-        document.getElementById('letterInput').addEventListener('keypress', function(e) {
-            if (e.key === 'Enter') {
-                showSignLanguage();
-            }
-        });
-
-
-
-
-
-
-
-
-
-
-        
         document.getElementById('audioEnabled').addEventListener('change', (e) => {
             audioEnabled = e.target.checked;
-            console.log('Audio enabled:', audioEnabled);
         });
 
         document.getElementById('showLandmarks').addEventListener('change', (e) => {
             showLandmarks = e.target.checked;
-            console.log('Show landmarks:', showLandmarks);
-
             if (!showLandmarks) {
-                // Clear canvas when disabled
                 const canvas = canvasElement;
                 const ctx = canvas.getContext('2d');
                 ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -1027,7 +812,6 @@
 
             body.classList.toggle('dark-mode');
 
-            // Update icon
             if (body.classList.contains('dark-mode')) {
                 themeIcon.className = 'fas fa-sun';
                 localStorage.setItem('theme', 'dark');
@@ -1039,37 +823,28 @@
 
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', () => {
-            console.log('🔍 SILEXA Debug - Page loaded');
-            console.log('🔍 Checking MediaPipe availability...');
-
-            // Load saved theme
             const savedTheme = localStorage.getItem('theme');
             const themeIcon = document.getElementById('theme-icon');
 
             if (savedTheme === 'dark') {
                 document.body.classList.add('dark-mode');
-                themeIcon.className = 'fas fa-sun';
+                if (themeIcon) themeIcon.className = 'fas fa-sun';
             } else {
-                themeIcon.className = 'fas fa-moon';
+                if (themeIcon) themeIcon.className = 'fas fa-moon';
             }
 
             if (typeof Hands !== 'undefined') {
-                console.log('✅ MediaPipe Hands available');
                 initializeHands();
             } else {
-                console.error('❌ MediaPipe Hands not loaded');
-                showNotification('❌ MediaPipe failed to load. Please refresh the page.');
+                showNotification('❌ MediaPipe failed to load. Please refresh the page.', 'error');
             }
 
-            // Add event listeners for letter input
             const letterInput = document.getElementById('letterInput');
             if (letterInput) {
-                // Auto-convert as user types
                 letterInput.addEventListener('input', function() {
                     const value = this.value.toUpperCase();
                     this.value = value;
 
-                    // Auto-show signs if user pauses typing
                     clearTimeout(this.timeout);
                     this.timeout = setTimeout(() => {
                         if (value.trim()) {
@@ -1078,7 +853,6 @@
                     }, 1000);
                 });
 
-                // Show signs on Enter key
                 letterInput.addEventListener('keypress', function(e) {
                     if (e.key === 'Enter') {
                         showSignLanguage();
