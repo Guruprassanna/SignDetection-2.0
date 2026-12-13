@@ -166,6 +166,13 @@
                     <a class="nav-link text-white" href="/letter-to-sign">Letter to Sign</a>
                     <a class="nav-link text-white" href="/collect">Collect Data</a>
                     <a class="nav-link text-white" href="/about">About</a>
+                    {% if current_user %}
+                        <span class="nav-link text-warning fw-semibold"><i class="fas fa-user-circle me-1"></i>{{ current_user.full_name }}</span>
+                        <a class="nav-link text-white" href="/logout"><i class="fas fa-sign-out-alt me-1"></i>Logout</a>
+                    {% else %}
+                        <a class="nav-link text-white" href="/login">Login</a>
+                        <a class="nav-link text-warning fw-semibold" href="/register">Register</a>
+                    {% endif %}
                     <button class="theme-toggle ms-2" onclick="toggleTheme()" title="Toggle Dark/Light Mode">
                         <i class="fas fa-moon" id="theme-icon"></i>
                     </button>
@@ -175,6 +182,18 @@
     </nav>
 
     <div class="container-fluid">
+        <div class="container mt-3">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category }} alert-dismissible fade show" role="alert">
+                            {{ message }}
+                            <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
         <!-- Hero Section -->
         <div class="hero-section pt-5">
             <div class="container">

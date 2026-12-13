@@ -4,14 +4,14 @@ from sklearn.model_selection import train_test_split, RandomizedSearchCV, cross_
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.metrics import classification_report
 import joblib
+import db
 
 if hasattr(sys.stdout, 'reconfigure'):
     sys.stdout.reconfigure(encoding='utf-8')
 
-# Load data (CSV has no headers, last column is the label)
-data = pd.read_csv('gestures.csv', header=None)
-X = data.iloc[:, :-1]  # All columns except the last one (features)
-y = data.iloc[:, -1]   # Last column (labels)
+# Load data from PostgreSQL (with gestures.csv fallback)
+X, y, source = db.load_gesture_dataset()
+print(f"Loaded {len(X)} samples from {source}")
 
 # Split data into training and testing sets (80% training, 20% testing)
 X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
@@ -40,7 +40,7 @@ print(classification_report(y_test, y_pred, zero_division=0))
 
 # Print dataset info
 print(f"\nDataset Info:")
-print(f"Total samples: {len(data)}")
+print(f"Total samples: {len(X)}")
 print(f"Features: {X.shape[1]}")
 print(f"Training samples: {len(X_train)}")
 print(f"Test samples: {len(X_test)}")

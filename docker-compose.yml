@@ -1,0 +1,40 @@
+services:
+  db:
+    image: postgres:18
+    container_name: silexa-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DOCKER_PG_PASSWORD:-silexa_docker_pass}
+      POSTGRES_DB: silexa
+    ports:
+      - "5433:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d silexa"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: silexa-web:latest
+    container_name: silexa-app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    env_file:
+      - .env
+    environment:
+      DATABASE_URL: postgresql://postgres:${DOCKER_PG_PASSWORD:-silexa_docker_pass}@db:5432/silexa
+    ports:
+      - "5000:5000"
+    volumes:
+      - ./model.pkl:/app/model.pkl
+
+volumes:
+  pgdata:

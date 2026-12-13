@@ -9,6 +9,9 @@ __pycache__/
 # Environment variables
 .env
 
+# SQLite databases
+*.db
+
 # IDE files
 .vscode/
 .idea/
