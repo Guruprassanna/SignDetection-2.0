@@ -1,5 +1,6 @@
 from functools import wraps
 from flask import Flask, render_template, request, jsonify, Response, redirect, url_for, session, flash
+from werkzeug.middleware.proxy_fix import ProxyFix
 import numpy as np
 import joblib
 import pandas as pd
@@ -11,6 +12,7 @@ import auth
 import db
 
 app = Flask(__name__)
+app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
 app.secret_key = os.getenv('FLASK_SECRET_KEY', 'silexa-local-dev-secret-key')
 try:
     db.init_db()
@@ -66,18 +68,77 @@ def login_required(api=False):
     return decorator
 
 
+def _get_base_url():
+    configured = os.getenv('APP_BASE_URL', '').strip().rstrip('/')
+    if configured:
+        return configured
+    return request.url_root.rstrip('/')
+
+
 @app.context_processor
 def inject_user():
-    """Make the logged-in user available to all templates."""
+    """Make logged-in user and SEO metadata available to all templates."""
+    current_user = None
     if session.get('user_id'):
-        return {
-            'current_user': {
-                'id': session.get('user_id'),
-                'full_name': session.get('user_name'),
-                'email': session.get('user_email'),
-            }
+        current_user = {
+            'id': session.get('user_id'),
+            'full_name': session.get('user_name'),
+            'email': session.get('user_email'),
         }
-    return {'current_user': None}
+    return {
+        'current_user': current_user,
+        'google_site_verification': os.getenv('GOOGLE_SITE_VERIFICATION', '').strip(),
+        'canonical_url': f"{_get_base_url()}{request.path}",
+        'base_url': _get_base_url(),
+    }
+
+
+@app.route('/robots.txt')
+def robots_txt():
+    """Serve robots.txt for search engine crawlers."""
+    base_url = _get_base_url()
+    lines = [
+        "User-agent: *",
+        "Allow: /",
+        "Allow: /about",
+        "Allow: /login",
+        "Allow: /register",
+        "Disallow: /detect",
+        "Disallow: /collect",
+        "Disallow: /voice-to-sign",
+        "Disallow: /letter-to-sign",
+        "Disallow: /verify-otp",
+        "Disallow: /verify-token/",
+        "Disallow: /forgot-password",
+        "Disallow: /reset-password/",
+        "Disallow: /logout",
+        "Disallow: /api/",
+        f"Sitemap: {base_url}/sitemap.xml",
+    ]
+    return Response("\n".join(lines) + "\n", mimetype='text/plain')
+
+
+@app.route('/sitemap.xml')
+def sitemap_xml():
+    """Serve sitemap.xml for Google Search Console indexing."""
+    base_url = _get_base_url()
+    public_paths = [
+        ('/', '1.0', 'weekly'),
+        ('/about', '0.8', 'monthly'),
+        ('/register', '0.6', 'monthly'),
+        ('/login', '0.5', 'monthly'),
+    ]
+    url_entries = "\n".join(
+        f"  <url>\n    <loc>{base_url}{path}</loc>\n    <changefreq>{freq}</changefreq>\n    <priority>{prio}</priority>\n  </url>"
+        for path, prio, freq in public_paths
+    )
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>\n'
+        '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'
+        f"{url_entries}\n"
+        "</urlset>\n"
+    )
+    return Response(xml, mimetype='application/xml')
 
 
 @app.route('/register', methods=['GET', 'POST'])
@@ -426,5 +487,6 @@ if __name__ == '__main__':
     initialize_model()
 
     # Run the Flask app
+    debug_mode = os.getenv('FLASK_DEBUG', 'false').lower() == 'true'
     print("🌐 Starting Flask server on http://localhost:5000")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(debug=debug_mode, host='0.0.0.0', port=5000)

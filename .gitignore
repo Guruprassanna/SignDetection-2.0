@@ -12,6 +12,9 @@ __pycache__/
 # SQLite databases
 *.db
 
+# Deployment archives
+*.tar.gz
+
 # IDE files
 .vscode/
 .idea/

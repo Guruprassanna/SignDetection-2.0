@@ -394,6 +394,9 @@
         let camera = null;
         let hands = null;
         let isDetecting = false;
+        let isPredicting = false;
+        let predictAbortController = null;
+        let detectionSessionId = 0;
         let audioEnabled = true;
         let gestureHistory = [];
         let lastPrediction = null;
@@ -454,9 +457,9 @@
                     landmarkArray.push(landmark.x, landmark.y);
                 }
 
-                // Send to prediction API (same as detect_sign.py line 74)
-                if (landmarkArray.length === 42) {
-                    predictGesture(landmarkArray);
+                // Send to prediction API (throttled: skip if a request is already in flight)
+                if (landmarkArray.length === 42 && !isPredicting) {
+                    predictGesture(landmarkArray, detectionSessionId);
                 }
 
                 // Draw landmarks on canvas if enabled
@@ -468,23 +471,31 @@
             }
         }
         
-        // Send landmarks to Flask API for prediction - EXACT same as detect_sign.py
-        async function predictGesture(landmarks) {
+        // Send landmarks to Flask API for prediction - guarded against stale/post-stop responses
+        async function predictGesture(landmarks, sessionId) {
+            if (!isDetecting || sessionId !== detectionSessionId || isPredicting) return;
+
+            isPredicting = true;
+            predictAbortController = new AbortController();
+
             try {
                 const response = await fetch('/api/predict', {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                     },
-                    body: JSON.stringify({ landmarks: landmarks })
+                    body: JSON.stringify({ landmarks: landmarks }),
+                    signal: predictAbortController.signal
                 });
+
+                if (!isDetecting || sessionId !== detectionSessionId) return;
 
                 const data = await response.json();
 
+                if (!isDetecting || sessionId !== detectionSessionId) return;
+
                 if (data.success) {
                     updatePrediction(data.prediction, data.confidence);
-
-
 
                     // Same logic as detect_sign.py lines 78-82
                     if (data.prediction !== lastPrediction) {
@@ -503,7 +514,12 @@
                     updatePrediction('No hand detected', '--');
                 }
             } catch (error) {
+                if (error.name === 'AbortError' || !isDetecting || sessionId !== detectionSessionId) {
+                    return;
+                }
                 updatePrediction('No hand detected', '--');
+            } finally {
+                isPredicting = false;
             }
         }        // Update prediction display
         function updatePrediction(prediction, confidence) {
@@ -648,9 +664,13 @@
                     return;
                 }
 
+                const currentSession = ++detectionSessionId;
+                isDetecting = true;
+                lastPrediction = null;
+
                 camera = new Camera(videoElement, {
                     onFrame: async () => {
-                        if (hands && isDetecting) {
+                        if (hands && isDetecting && currentSession === detectionSessionId) {
                             await hands.send({ image: videoElement });
                         }
                     },
@@ -660,6 +680,11 @@
 
                 await camera.start();
 
+                if (!isDetecting || currentSession !== detectionSessionId) {
+                    stopDetection();
+                    return;
+                }
+
                 setTimeout(() => {
                     const canvas = canvasElement;
                     canvas.width = videoElement.videoWidth || 640;
@@ -668,7 +693,6 @@
                     canvas.style.height = videoElement.offsetHeight + 'px';
                 }, 1000);
 
-                isDetecting = true;
                 startBtn.disabled = true;
                 stopBtn.disabled = false;
 
@@ -676,6 +700,7 @@
                 statusText.textContent = 'Detection active - Show your hand';
 
             } catch (error) {
+                isDetecting = false;
                 showNotification('❌ Camera error: ' + error.message, 'error');
             }
         }
@@ -683,10 +708,27 @@
         // Stop detection
         function stopDetection() {
             isDetecting = false;
+            detectionSessionId++;
+            isPredicting = false;
+            lastPrediction = null;
+
+            if (predictAbortController) {
+                predictAbortController.abort();
+                predictAbortController = null;
+            }
+
+            if ('speechSynthesis' in window) {
+                speechSynthesis.cancel();
+            }
 
             if (camera) {
                 camera.stop();
                 camera = null;
+            }
+
+            if (videoElement && videoElement.srcObject) {
+                videoElement.srcObject.getTracks().forEach(track => track.stop());
+                videoElement.srcObject = null;
             }
 
             const canvas = canvasElement;

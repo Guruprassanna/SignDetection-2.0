@@ -513,6 +513,13 @@
                 camera.stop();
                 camera = null;
             }
+
+            if (videoElement && videoElement.srcObject) {
+                videoElement.srcObject.getTracks().forEach(track => track.stop());
+                videoElement.srcObject = null;
+            }
+
+            window.currentLandmarks = null;
             
             if (autoCaptureInterval) {
                 clearInterval(autoCaptureInterval);

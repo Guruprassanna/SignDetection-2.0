@@ -13,10 +13,10 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt gunicorn
 
 COPY . .
 
 EXPOSE 5000
 
-CMD ["sh", "-c", "python setup_postgres.py && python app.py"]
+CMD ["sh", "-c", "python setup_postgres.py && gunicorn --workers 2 --threads 4 --timeout 120 --bind 0.0.0.0:5000 wsgi:application"]

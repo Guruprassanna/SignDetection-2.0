@@ -177,9 +177,35 @@ class AuthPostgresAmazonSESTests(unittest.TestCase):
             self.assertFalse(resp.get_json()["success"])
 
     def test_public_pages_accessible(self):
-        for route in ["/", "/about", "/login", "/register", "/verify-otp"]:
+        for route in ["/", "/about", "/login", "/register", "/verify-otp", "/forgot-password"]:
             resp = self.client.get(route)
             self.assertEqual(resp.status_code, 200)
+
+    def test_seo_robots_sitemap_and_google_verification_meta(self):
+        with patch.dict(
+            os.environ,
+            {
+                "APP_BASE_URL": "https://silexa-demo.duckdns.org",
+                "GOOGLE_SITE_VERIFICATION": "verify-token-123",
+            },
+            clear=False,
+        ):
+            robots = self.client.get("/robots.txt")
+            self.assertEqual(robots.status_code, 200)
+            self.assertIn("text/plain", robots.content_type)
+            self.assertIn(b"Sitemap: https://silexa-demo.duckdns.org/sitemap.xml", robots.data)
+            self.assertIn(b"Disallow: /api/", robots.data)
+
+            sitemap = self.client.get("/sitemap.xml")
+            self.assertEqual(sitemap.status_code, 200)
+            self.assertIn("application/xml", sitemap.content_type)
+            self.assertIn(b"<loc>https://silexa-demo.duckdns.org/</loc>", sitemap.data)
+            self.assertIn(b"<loc>https://silexa-demo.duckdns.org/about</loc>", sitemap.data)
+
+            home = self.client.get("/")
+            self.assertEqual(home.status_code, 200)
+            self.assertIn(b'name="google-site-verification" content="verify-token-123"', home.data)
+            self.assertIn(b'rel="canonical" href="https://silexa-demo.duckdns.org/"', home.data)
 
     def test_missing_ses_config_reports_clear_error(self):
         with patch.dict(os.environ, {"SES_SENDER_EMAIL": ""}, clear=False):
