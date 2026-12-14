@@ -2,11 +2,11 @@ resource "aws_iam_role" "ec2_cloudwatch" {
   name = "${var.project_name}-ec2-cloudwatch-role"
 
   assume_role_policy = jsonencode({
-    Version   = "2012-10-17"
+    Version = "2012-10-17"
     Statement = [
       {
-        Action    = "sts:AssumeRole"
-        Effect    = "Allow"
+        Action = "sts:AssumeRole"
+        Effect = "Allow"
         Principal = {
           Service = "ec2.amazonaws.com"
         }
@@ -143,11 +143,11 @@ resource "aws_cloudwatch_dashboard" "silexa" {
   dashboard_body = jsonencode({
     widgets = [
       {
-        type       = "metric"
-        x          = 0
-        y          = 0
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 0
+        y      = 0
+        width  = 12
+        height = 6
         properties = {
           title   = "EC2 CPU Utilization (%)"
           region  = var.aws_region
@@ -157,16 +157,16 @@ resource "aws_cloudwatch_dashboard" "silexa" {
         }
       },
       {
-        type       = "metric"
-        x          = 12
-        y          = 0
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 12
+        y      = 0
+        width  = 12
+        height = 6
         properties = {
-          title   = "EC2 Memory & Disk Usage (%)"
-          region  = var.aws_region
-          stat    = "Average"
-          period  = 300
+          title  = "EC2 Memory & Disk Usage (%)"
+          region = var.aws_region
+          stat   = "Average"
+          period = 300
           metrics = [
             ["CWAgent", "mem_used_percent", "InstanceId", aws_instance.silexa.id],
             ["CWAgent", "disk_used_percent", "InstanceId", aws_instance.silexa.id, "path", "/", "fstype", "ext4"]
@@ -174,16 +174,16 @@ resource "aws_cloudwatch_dashboard" "silexa" {
         }
       },
       {
-        type       = "metric"
-        x          = 0
-        y          = 6
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 0
+        y      = 6
+        width  = 12
+        height = 6
         properties = {
-          title   = "SILEXA Predictions & Auth Events"
-          region  = var.aws_region
-          stat    = "Sum"
-          period  = 300
+          title  = "SILEXA Predictions & Auth Events"
+          region = var.aws_region
+          stat   = "Sum"
+          period = 300
           metrics = [
             ["SILEXA/Application", "PredictionCount"],
             ["SILEXA/Application", "AuthLoginSuccess"],
@@ -192,11 +192,11 @@ resource "aws_cloudwatch_dashboard" "silexa" {
         }
       },
       {
-        type       = "metric"
-        x          = 12
-        y          = 6
-        width      = 12
-        height     = 6
+        type   = "metric"
+        x      = 12
+        y      = 6
+        width  = 12
+        height = 6
         properties = {
           title   = "SILEXA Model Prediction Latency (ms)"
           region  = var.aws_region
