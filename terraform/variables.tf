@@ -51,3 +51,15 @@ variable "allocate_elastic_ip" {
   type        = bool
   default     = true
 }
+
+variable "alert_email" {
+  description = "Email address to receive CloudWatch alarm notifications via SNS (optional)"
+  type        = string
+  default     = ""
+}
+
+variable "log_retention_days" {
+  description = "CloudWatch log retention in days"
+  type        = number
+  default     = 30
+}

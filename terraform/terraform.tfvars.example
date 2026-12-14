@@ -11,3 +11,5 @@ existing_key_name = "silexa-key"
 # Restrict SSH to your IP or leave 0.0.0.0/0 if GitHub Actions deploys over SSH
 ssh_cidr_blocks     = ["0.0.0.0/0"]
 allocate_elastic_ip = true
+alert_email         = "pguruprassanna666@gmail.com"
+log_retention_days  = 30

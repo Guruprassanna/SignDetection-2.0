@@ -78,6 +78,7 @@ resource "aws_instance" "silexa" {
   ami                         = data.aws_ami.ubuntu_24_04.id
   instance_type               = var.instance_type
   key_name                    = local.effective_key_name
+  iam_instance_profile        = aws_iam_instance_profile.ec2_cloudwatch.name
   vpc_security_group_ids      = [aws_security_group.silexa.id]
   associate_public_ip_address = true
 
@@ -89,6 +90,7 @@ resource "aws_instance" "silexa" {
 
   user_data = templatefile("${path.module}/user_data.sh.tftpl", {
     swap_size_gb = var.swap_size_gb
+    project_name = var.project_name
   })
 
   tags = {

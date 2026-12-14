@@ -7,9 +7,11 @@ import pandas as pd
 import json
 import os
 import csv
+import time
 from datetime import datetime
 import auth
 import db
+import monitoring
 
 app = Flask(__name__)
 app.wsgi_app = ProxyFix(app.wsgi_app, x_for=1, x_proto=1, x_host=1, x_port=1)
@@ -292,6 +294,7 @@ def login():
             session['user_id'] = user['id']
             session['user_name'] = user['full_name']
             session['user_email'] = user['email']
+            monitoring.emit_metric('AuthLoginSuccess', 1.0, 'Count')
             flash(f"Welcome back, {user['full_name']}!", 'success')
             if _is_safe_next_url(next_url):
                 return redirect(next_url)
@@ -302,6 +305,7 @@ def login():
             flash(message, 'warning')
             return redirect(url_for('verify_otp'))
 
+        monitoring.emit_metric('AuthLoginFailed', 1.0, 'Count')
         flash(message or 'Invalid email or password.', 'danger')
         return render_template('login.html', email=email, next_url=next_url)
 
@@ -314,6 +318,30 @@ def logout():
     session.clear()
     flash('You have been logged out.', 'info')
     return redirect(url_for('login'))
+
+
+@app.route('/health')
+def health_check():
+    """Health check endpoint for CloudWatch / load balancer / uptime monitoring."""
+    db_ok = False
+    try:
+        with db.get_connection() as conn:
+            with conn.cursor() as cur:
+                cur.execute('SELECT 1;')
+                cur.fetchone()
+        db_ok = True
+    except Exception:
+        db_ok = False
+
+    model_ok = model is not None
+    healthy = db_ok and model_ok
+    return jsonify({
+        'status': 'healthy' if healthy else 'degraded',
+        'database': 'ok' if db_ok else 'error',
+        'model_loaded': model_ok,
+        'labels_count': len(labels),
+        'cloudwatch_enabled': monitoring.is_cloudwatch_enabled(),
+    }), (200 if healthy else 503)
 
 
 @app.route('/')
@@ -363,8 +391,13 @@ def predict_gesture():
 
         if len(landmarks) == 42:
             if model is not None:
+                t0 = time.perf_counter()
                 prediction_array = model.predict([landmarks])
                 prediction = prediction_array[0]
+                latency_ms = (time.perf_counter() - t0) * 1000.0
+
+                monitoring.emit_metric('PredictionCount', 1.0, 'Count')
+                monitoring.emit_metric('PredictionLatencyMs', latency_ms, 'Milliseconds')
                 
                 # Calculate confidence score if available
                 confidence_str = "high"

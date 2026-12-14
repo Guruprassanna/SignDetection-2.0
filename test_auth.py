@@ -13,6 +13,7 @@ from botocore.exceptions import ClientError
 import app as silexa_app
 import auth
 import db
+import monitoring
 
 
 class FakePostgreSQLStore:
@@ -44,7 +45,9 @@ class FakePostgreSQLStore:
                 params = params or ()
                 if q.startswith("CREATE TABLE") or q.startswith("CREATE INDEX"):
                     return
-                if q.startswith("SELECT id, is_verified FROM users WHERE email ="):
+                if q.startswith("SELECT 1"):
+                    self._one = {"?column?": 1}
+                elif q.startswith("SELECT id, is_verified FROM users WHERE email ="):
                     user = store.users.get(params[0])
                     self._one = (
                         {"id": user["id"], "is_verified": user["is_verified"]}
@@ -206,6 +209,40 @@ class AuthPostgresAmazonSESTests(unittest.TestCase):
             self.assertEqual(home.status_code, 200)
             self.assertIn(b'name="google-site-verification" content="verify-token-123"', home.data)
             self.assertIn(b'rel="canonical" href="https://silexa-demo.duckdns.org/"', home.data)
+
+    def test_health_endpoint_and_cloudwatch_metrics(self):
+        health = self.client.get("/health")
+        self.assertEqual(health.status_code, 200)
+        payload = health.get_json()
+        self.assertEqual(payload["status"], "healthy")
+        self.assertEqual(payload["database"], "ok")
+        self.assertTrue(payload["model_loaded"])
+
+        # CloudWatch disabled by default -> safe no-op
+        with patch.dict(os.environ, {"CLOUDWATCH_ENABLED": "false"}, clear=False):
+            self.assertFalse(monitoring.emit_metric("PredictionCount", 1.0, async_send=False))
+
+        # CloudWatch enabled -> sends PutMetricData
+        with patch("monitoring.boto3.client") as mock_cw_factory:
+            mock_cw = MagicMock()
+            mock_cw_factory.return_value = mock_cw
+            with patch.dict(
+                os.environ,
+                {
+                    "CLOUDWATCH_ENABLED": "true",
+                    "CLOUDWATCH_NAMESPACE": "SILEXA/Test",
+                    "AWS_REGION": "us-east-1",
+                },
+                clear=False,
+            ):
+                sent = monitoring.emit_metric(
+                    "PredictionCount", 1.0, "Count", {"Route": "/api/predict"}, async_send=False
+                )
+                self.assertTrue(sent)
+                mock_cw.put_metric_data.assert_called_once()
+                cw_kwargs = mock_cw.put_metric_data.call_args.kwargs
+                self.assertEqual(cw_kwargs["Namespace"], "SILEXA/Test")
+                self.assertEqual(cw_kwargs["MetricData"][0]["MetricName"], "PredictionCount")
 
     def test_missing_ses_config_reports_clear_error(self):
         with patch.dict(os.environ, {"SES_SENDER_EMAIL": ""}, clear=False):
