@@ -1,0 +1,13 @@
+aws_region          = "us-east-1"
+project_name        = "silexa"
+instance_type       = "t3.small"
+root_volume_size_gb = 20
+swap_size_gb        = 2
+
+# Use an existing EC2 key pair name (recommended), OR leave empty and provide public_key
+existing_key_name = "silexa-key"
+# public_key        = "ssh-ed25519 AAAA..."
+
+# Restrict SSH to your IP or leave 0.0.0.0/0 if GitHub Actions deploys over SSH
+ssh_cidr_blocks     = ["0.0.0.0/0"]
+allocate_elastic_ip = true

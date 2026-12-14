@@ -1,0 +1,31 @@
+#!/bin/bash
+set -euo pipefail
+
+# Configure swap if requested (helpful on 1-2 GB instances during Docker builds)
+if [ "${swap_size_gb}" -gt 0 ] && [ ! -f /swapfile ]; then
+  fallocate -l "${swap_size_gb}G" /swapfile
+  chmod 600 /swapfile
+  mkswap /swapfile
+  swapon /swapfile
+  echo '/swapfile none swap sw 0 0' >> /etc/fstab
+fi
+
+# Install Docker Engine and Docker Compose plugin on Ubuntu 24.04
+apt-get update
+apt-get install -y ca-certificates curl git
+install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg -o /etc/apt/keyrings/docker.asc
+chmod a+r /etc/apt/keyrings/docker.asc
+
+echo \
+  "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.asc] https://download.docker.com/linux/ubuntu \
+  $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | \
+  tee /etc/apt/sources.list.d/docker.list > /dev/null
+
+apt-get update
+apt-get install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+usermod -aG docker ubuntu
+
+# Prepare application directory for CI/CD deployment
+mkdir -p /home/ubuntu/SignDetection
+chown -R ubuntu:ubuntu /home/ubuntu/SignDetection
