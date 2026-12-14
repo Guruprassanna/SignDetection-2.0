@@ -36,7 +36,10 @@ jobs:
         run: python -c "import wsgi; assert wsgi.application is not None; print('WSGI verified')"
 
       - name: Validate Docker Compose config
-        run: docker compose config --quiet
+        run: |
+          cp .env.example .env
+          docker compose config --quiet
+          rm -f .env
 
       - name: Build Docker image
         run: docker build -t silexa-web:ci .
